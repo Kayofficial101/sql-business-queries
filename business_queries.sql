@@ -78,7 +78,9 @@ ORDER BY month;
 
 -- Q5. Products frequently bought together.
 SELECT
+    p1.product_id AS product_a_id,
     p1.product_name AS product_a,
+    p2.product_id AS product_b_id,
     p2.product_name AS product_b,
     COUNT(*) AS orders_together
 FROM order_items i1
@@ -87,27 +89,28 @@ JOIN orders o ON o.order_id = i1.order_id
 JOIN products p1 ON p1.product_id = i1.product_id
 JOIN products p2 ON p2.product_id = i2.product_id
 WHERE o.status = 'Completed'
-GROUP BY p1.product_name, p2.product_name
+GROUP BY p1.product_id, p1.product_name, p2.product_id, p2.product_name
 HAVING COUNT(*) >= 3
-ORDER BY orders_together DESC
+ORDER BY orders_together DESC, product_a_id, product_b_id
 LIMIT 25;
 
 -- Q6. Product ranking within each category.
 WITH product_sales AS (
-    SELECT p.category, p.product_name, SUM(oi.line_amount) AS revenue
+    SELECT p.category, p.product_id, p.product_name, SUM(oi.line_amount) AS revenue
     FROM order_items oi
     JOIN orders o USING (order_id)
     JOIN products p USING (product_id)
     WHERE o.status = 'Completed'
-    GROUP BY p.category, p.product_name
+    GROUP BY p.category, p.product_id, p.product_name
 )
 SELECT
     category,
+    product_id,
     product_name,
     ROUND(revenue, 2) AS revenue,
     DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS category_rank
 FROM product_sales
-ORDER BY category, category_rank, product_name;
+ORDER BY category, category_rank, product_name, product_id;
 
 -- Q7. Customers inactive for 90+ days.
 SELECT
